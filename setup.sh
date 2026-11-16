@@ -23,10 +23,8 @@ BASHRC_SOURCE_LINE="[ -f \"$DOTFILES_DIR/.bashrc\" ] && . \"$DOTFILES_DIR/.bashr
 touch $HOME/.bashrc
 grep -qxF "$BASHRC_SOURCE_LINE" $HOME/.bashrc || echo "$BASHRC_SOURCE_LINE" >> $HOME/.bashrc
 
-# TODO: Script is not idempotent because this is
-#   added to the file multiple times
-touch $HOME/.tmux.conf
-cat .tmux.conf >> $HOME/.tmux.conf
+# Symlink the repo's .tmux.conf so edits here apply directly
+ln -sf "$DOTFILES_DIR/.tmux.conf" "$HOME/.tmux.conf"
 
 # Install vscode
 . ./vscode/install.sh
