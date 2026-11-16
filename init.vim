@@ -346,6 +346,12 @@ local ok_ibl, ibl = pcall(require, 'ibl')
 if ok_ibl then ibl.setup() end
 
 -- lean
+-- vim-polyglot disables Neovim's built-in filetype detection and doesn't know Lean
+vim.api.nvim_create_autocmd({ 'BufRead', 'BufNewFile' }, {
+  pattern = '*.lean',
+  command = 'setfiletype lean',
+})
+
 vim.g.lean_config = {
   mappings = true,
   infoview = {
