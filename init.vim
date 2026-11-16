@@ -28,6 +28,7 @@ call plug#begin(stdpath('data') . '/plugged')
     Plug 'joshdick/onedark.vim'                 " One Dark Pro colors
     Plug 'morhetz/gruvbox'                      " Gruvbox theme
     Plug 'NLKNguyen/papercolor-theme'           " High-contrast theme
+    Plug 'miikanissi/modus-themes.nvim'         " WCAG AAA high-contrast theme
 
     Plug 'sheerun/vim-polyglot'                 " Language Pack
 
@@ -113,6 +114,16 @@ catch /E185/
   " Plugin not installed yet — run :PlugInstall
 endtry
 "colorscheme onedark
+
+" Switch to the light theme. Change g:light_theme to use a different one.
+let g:light_theme = 'modus_operandi'
+
+function! SetLightTheme()
+  set background=light
+  execute 'colorscheme' g:light_theme
+endfunction
+
+nnoremap <silent> <Leader>tl :call SetLightTheme()<CR>
 
 " ============================================================
 " NERDTree
