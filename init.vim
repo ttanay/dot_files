@@ -311,7 +311,8 @@ vim.lsp.enable({ 'clangd', 'pyright', 'gopls' })
 -- LSP keybindings (replaces YouCompleteMe mappings)
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
-    local opts = { buffer = ev.buf }
+    -- nowait: fire immediately instead of waiting for Neovim's default grr/grn/gra/... mappings
+    local opts = { buffer = ev.buf, nowait = true }
     vim.keymap.set('n', 'gt', vim.lsp.buf.definition, opts)
     vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
     vim.keymap.set('n', 'gI', vim.lsp.buf.implementation, opts)
