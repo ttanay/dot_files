@@ -47,3 +47,4 @@ export VISUAL=nvim
 # UTF-8 locale
 LANG="en_IN.utf8"
 export LANG
+alias open_ports="sudo lsof -i -P -n | grep LISTEN"
