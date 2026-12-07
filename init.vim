@@ -84,8 +84,6 @@ set encoding=utf-8
 set fileencodings=utf-8
 
 set autoindent
-set smartindent
-set cindent
 set background=dark
 set expandtab
 set smarttab
@@ -251,30 +249,67 @@ autocmd BufWritePre *.h,*.hpp,*.c,*.cpp,*.vert,*.frag :call FormatBuffer()
 " search never leaves the repo.
 " ============================================================
 
-function! BlackOnSave()
+" Returns the project's pyproject.toml path, or '' if there is none.
+function! FindPyproject()
   let l:dir = expand('%:p:h')
   while 1
     let l:pyproject = l:dir . '/pyproject.toml'
     if filereadable(l:pyproject)
-      if match(readfile(l:pyproject), '^\s*\[tool\.black\]') >= 0
-        Black
-      endif
-      return
+      return l:pyproject
     endif
     if isdirectory(l:dir . '/.git') || filereadable(l:dir . '/.git')
-      return
+      return ''
     endif
     let l:parent = fnamemodify(l:dir, ':h')
     if l:parent ==# l:dir
-      return
+      return ''
     endif
     let l:dir = l:parent
   endwhile
 endfunction
 
+" Returns Black's line length for this project: the line-length under
+" [tool.black], 88 (Black's default) if the section has none, or 0 if the
+" project doesn't use Black.
+function! BlackLineLength()
+  let l:pyproject = FindPyproject()
+  if empty(l:pyproject)
+    return 0
+  endif
+  let l:in_black = 0
+  let l:found = 0
+  for l:line in readfile(l:pyproject)
+    if l:line =~# '^\s*\['
+      let l:in_black = l:line =~# '^\s*\[tool\.black\]'
+      let l:found = l:found || l:in_black
+    elseif l:in_black
+      let l:m = matchlist(l:line, '^\s*line[-_]length\s*=\s*\(\d\+\)')
+      if !empty(l:m)
+        return str2nr(l:m[1])
+      endif
+    endif
+  endfor
+  return l:found ? 88 : 0
+endfunction
+
+function! BlackOnSave()
+  if BlackLineLength() > 0
+    Black
+  endif
+endfunction
+
+" Put the ruler at Black's line length; otherwise keep the global default.
+function! SetBlackColorColumn()
+  let l:len = BlackLineLength()
+  if l:len > 0
+    let &l:colorcolumn = l:len
+  endif
+endfunction
+
 augroup black_on_save
   autocmd!
   autocmd BufWritePre *.py call BlackOnSave()
+  autocmd FileType python call SetBlackColorColumn()
 augroup END
 
 " ============================================================
@@ -309,7 +344,7 @@ cmp.setup({
   },
   mapping = cmp.mapping.preset.insert({
     ['<C-Space>'] = cmp.mapping.complete(),
-    ['<CR>']      = cmp.mapping.confirm({ select = true }),
+    ['<CR>']      = cmp.mapping.confirm({ select = false }),
     ['<Tab>']     = cmp.mapping(function(fallback)
       if cmp.visible() then cmp.select_next_item()
       elseif luasnip.expand_or_jumpable() then luasnip.expand_or_jump()
@@ -369,7 +404,12 @@ if ok_ts then
   ts.install(vim.list_extend({ 'markdown_inline' }, ts_langs))
   vim.api.nvim_create_autocmd('FileType', {
     pattern = ts_langs,
-    callback = function() pcall(vim.treesitter.start) end,
+    callback = function()
+      pcall(vim.treesitter.start)
+      -- treesitter highlighting turns off regex syntax, which polyglot's
+      -- python indent relies on; use treesitter's indent instead
+      vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end,
   })
 end
 
