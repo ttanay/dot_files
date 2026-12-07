@@ -244,6 +244,40 @@ endfunction
 autocmd BufWritePre *.h,*.hpp,*.c,*.cpp,*.vert,*.frag :call FormatBuffer()
 
 " ============================================================
+" Python: format with Black on save (psf/black plugin)
+" Opt-in per project: only runs if the project's pyproject.toml has [tool.black].
+" The project root is found the same way Black does it: walk up from the file
+" and stop at the first directory containing .git or pyproject.toml, so the
+" search never leaves the repo.
+" ============================================================
+
+function! BlackOnSave()
+  let l:dir = expand('%:p:h')
+  while 1
+    let l:pyproject = l:dir . '/pyproject.toml'
+    if filereadable(l:pyproject)
+      if match(readfile(l:pyproject), '^\s*\[tool\.black\]') >= 0
+        Black
+      endif
+      return
+    endif
+    if isdirectory(l:dir . '/.git') || filereadable(l:dir . '/.git')
+      return
+    endif
+    let l:parent = fnamemodify(l:dir, ':h')
+    if l:parent ==# l:dir
+      return
+    endif
+    let l:dir = l:parent
+  endwhile
+endfunction
+
+augroup black_on_save
+  autocmd!
+  autocmd BufWritePre *.py call BlackOnSave()
+augroup END
+
+" ============================================================
 " Go
 " ============================================================
 
