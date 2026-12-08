@@ -26,6 +26,10 @@ grep -qxF "$BASHRC_SOURCE_LINE" $HOME/.bashrc || echo "$BASHRC_SOURCE_LINE" >> $
 # Symlink the repo's .tmux.conf so edits here apply directly
 ln -sf "$DOTFILES_DIR/.tmux.conf" "$HOME/.tmux.conf"
 
+# Symlink the repo's init.vim so nvim config edits land in the repo
+mkdir -p "$HOME/.config/nvim"
+ln -sf "$DOTFILES_DIR/init.vim" "$HOME/.config/nvim/init.vim"
+
 # Install vscode
 . ./vscode/install.sh
 install_vscode
