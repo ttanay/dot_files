@@ -66,6 +66,8 @@ call plug#begin(stdpath('data') . '/plugged')
 
     Plug '3rd/image.nvim' "Image rendering support
 
+    Plug 'ray-x/lsp_signature.nvim' "Preview function signatures
+
 call plug#end()
 
 filetype plugin indent on
@@ -392,6 +394,15 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set('n', '<Leader>ca', vim.lsp.buf.code_action, opts)
   end,
 })
+
+-- lsp_signature: show function signature while typing arguments
+local ok_sig, lsp_signature = pcall(require, 'lsp_signature')
+if ok_sig then
+  lsp_signature.setup({
+    bind = true,
+    handler_opts = { border = 'rounded' },
+  })
+end
 
 -- gitsigns
 local ok_gs, gitsigns = pcall(require, 'gitsigns')
