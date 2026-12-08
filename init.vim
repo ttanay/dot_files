@@ -244,21 +244,24 @@ endfunction
 autocmd BufWritePre *.h,*.hpp,*.c,*.cpp,*.vert,*.frag :call FormatBuffer()
 
 " ============================================================
-" Python: format with Black on save (psf/black plugin)
-" Opt-in per project: only runs if the project's pyproject.toml has [tool.black].
-" The project root is found the same way Black does it: walk up from the file
-" and stop at the first directory containing .git or pyproject.toml, so the
-" search never leaves the repo.
+" Python: format on save
+" Opt-in per project, based on the project's config:
+"   - ruff.toml / .ruff.toml, or a [tool.ruff*] section in pyproject.toml:
+"     organize imports + format through the Ruff language server
+"   - [tool.black] in pyproject.toml: format with Black (psf/black plugin)
+" The project root is the first directory (walking up from the file) that has
+" pyproject.toml, ruff.toml or .ruff.toml; the search stops at the repo root.
 " ============================================================
 
-" Returns the project's pyproject.toml path, or '' if there is none.
-function! FindPyproject()
+" Returns the project root directory, or '' if there is none.
+function! FindPyRoot()
   let l:dir = expand('%:p:h')
   while 1
-    let l:pyproject = l:dir . '/pyproject.toml'
-    if filereadable(l:pyproject)
-      return l:pyproject
-    endif
+    for l:f in ['pyproject.toml', 'ruff.toml', '.ruff.toml']
+      if filereadable(l:dir . '/' . l:f)
+        return l:dir
+      endif
+    endfor
     if isdirectory(l:dir . '/.git') || filereadable(l:dir . '/.git')
       return ''
     endif
@@ -270,48 +273,72 @@ function! FindPyproject()
   endwhile
 endfunction
 
-" Returns Black's line length for this project: the line-length under
-" [tool.black], 88 (Black's default) if the section has none, or 0 if the
-" project doesn't use Black.
-function! BlackLineLength()
-  let l:pyproject = FindPyproject()
-  if empty(l:pyproject)
-    return 0
-  endif
-  let l:in_black = 0
-  let l:found = 0
-  for l:line in readfile(l:pyproject)
+" Returns the line-length set in [section] of a TOML file ('' = top level).
+" If the section (or a subsection like [section.lint]) exists without a
+" line-length, returns a:default; if it doesn't exist at all, returns 0.
+function! s:TomlLineLength(file, section, default)
+  let l:pat = '^\s*\[' . escape(a:section, '.')
+  let l:in = empty(a:section)
+  let l:found = l:in
+  for l:line in readfile(a:file)
     if l:line =~# '^\s*\['
-      let l:in_black = l:line =~# '^\s*\[tool\.black\]'
-      let l:found = l:found || l:in_black
-    elseif l:in_black
+      let l:in = !empty(a:section) && l:line =~# l:pat . '\]'
+      let l:found = l:found || (!empty(a:section) && l:line =~# l:pat . '[\].]')
+    elseif l:in
       let l:m = matchlist(l:line, '^\s*line[-_]length\s*=\s*\(\d\+\)')
       if !empty(l:m)
         return str2nr(l:m[1])
       endif
     endif
   endfor
-  return l:found ? 88 : 0
+  return l:found ? a:default : 0
 endfunction
 
-function! BlackOnSave()
-  if BlackLineLength() > 0
+" Returns [formatter, line_length] for the current file's project:
+" ['ruff', n], ['black', n], or ['', 0] if the project uses neither.
+function! PyFormatter()
+  let l:root = FindPyRoot()
+  if empty(l:root)
+    return ['', 0]
+  endif
+  for l:f in ['ruff.toml', '.ruff.toml']
+    if filereadable(l:root . '/' . l:f)
+      return ['ruff', s:TomlLineLength(l:root . '/' . l:f, '', 88)]
+    endif
+  endfor
+  let l:pyproject = l:root . '/pyproject.toml'
+  if filereadable(l:pyproject)
+    for l:tool in ['ruff', 'black']
+      let l:len = s:TomlLineLength(l:pyproject, 'tool.' . l:tool, 88)
+      if l:len > 0
+        return [l:tool, l:len]
+      endif
+    endfor
+  endif
+  return ['', 0]
+endfunction
+
+function! PyFormatOnSave()
+  let l:fmt = PyFormatter()[0]
+  if l:fmt ==# 'ruff'
+    lua if RuffFormat then RuffFormat(0) end
+  elseif l:fmt ==# 'black'
     Black
   endif
 endfunction
 
-" Put the ruler at Black's line length; otherwise keep the global default.
-function! SetBlackColorColumn()
-  let l:len = BlackLineLength()
+" Put the ruler at the formatter's line length; otherwise keep the global default.
+function! SetPyColorColumn()
+  let l:len = PyFormatter()[1]
   if l:len > 0
     let &l:colorcolumn = l:len
   endif
 endfunction
 
-augroup black_on_save
+augroup py_format_on_save
   autocmd!
-  autocmd BufWritePre *.py call BlackOnSave()
-  autocmd FileType python call SetBlackColorColumn()
+  autocmd BufWritePre *.py call PyFormatOnSave()
+  autocmd FileType python call SetPyColorColumn()
 augroup END
 
 " ============================================================
@@ -379,13 +406,64 @@ vim.lsp.config('gopls', {   -- install: go install golang.org/x/tools/gopls@late
   capabilities = capabilities,
 })
 
-vim.lsp.enable({ 'clangd', 'pyright', 'gopls' })
+-- Ruff (lint, import sorting, formatting) via `ruff server`. Prefers the
+-- project's .venv/bin/ruff so the version matches the project's lockfile, and
+-- falls back to ruff on PATH. Doesn't start if neither exists.
+local function ruff_bin(root)
+  local venv_ruff = root .. '/.venv/bin/ruff'
+  if vim.fn.executable(venv_ruff) == 1 then return venv_ruff end
+  if vim.fn.executable('ruff') == 1 then return 'ruff' end
+end
+
+vim.lsp.config('ruff', {
+  capabilities = capabilities,
+  root_dir = function(bufnr, on_dir)
+    local root = vim.fs.root(bufnr, { 'pyproject.toml', 'ruff.toml', '.ruff.toml', '.git' })
+    if root and ruff_bin(root) then on_dir(root) end
+  end,
+  cmd = function(dispatchers, config)
+    return vim.lsp.rpc.start({ ruff_bin(config.root_dir), 'server' }, dispatchers, { cwd = config.root_dir })
+  end,
+})
+
+-- Organize imports, then format, with the Ruff server. Synchronous so it can
+-- run from BufWritePre (called by PyFormatOnSave in the vimscript above).
+function _G.RuffFormat(bufnr)
+  if bufnr == nil or bufnr == 0 then bufnr = vim.api.nvim_get_current_buf() end
+  local client = vim.lsp.get_clients({ bufnr = bufnr, name = 'ruff' })[1]
+  if not client then return end
+  local res = client:request_sync('textDocument/codeAction', {
+    textDocument = vim.lsp.util.make_text_document_params(bufnr),
+    range = {
+      start = { line = 0, character = 0 },
+      ['end'] = { line = vim.api.nvim_buf_line_count(bufnr), character = 0 },
+    },
+    context = { only = { 'source.organizeImports.ruff' }, diagnostics = {} },
+  }, 2000, bufnr)
+  for _, action in ipairs(res and res.result or {}) do
+    if not action.edit and action.data then  -- edit is resolved lazily
+      local resolved = client:request_sync('codeAction/resolve', action, 2000, bufnr)
+      action = resolved and resolved.result or action
+    end
+    if action.edit then
+      vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding)
+    end
+  end
+  vim.lsp.buf.format({ bufnr = bufnr, name = 'ruff', async = false, timeout_ms = 2000 })
+end
+
+vim.lsp.enable({ 'clangd', 'pyright', 'ruff', 'gopls' })
 
 -- LSP keybindings (replaces YouCompleteMe mappings)
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
     -- nowait: fire immediately instead of waiting for Neovim's default grr/grn/gra/... mappings
     local opts = { buffer = ev.buf, nowait = true }
+    -- Ruff and pyright both attach to Python files; let pyright own hover
+    local client = vim.lsp.get_client_by_id(ev.data.client_id)
+    if client and client.name == 'ruff' then
+      client.server_capabilities.hoverProvider = false
+    end
     vim.keymap.set('n', 'gt', vim.lsp.buf.definition, opts)
     vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
     vim.keymap.set('n', 'gI', vim.lsp.buf.implementation, opts)
@@ -499,4 +577,5 @@ require("image").setup({
   tmux_show_only_in_active_window = false, -- auto show/hide images in the correct Tmux window (needs visual-activity off)
   hijack_file_patterns = { "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.avif" }, -- render image files as images when opened
 })
+
 EOF
