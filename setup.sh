@@ -30,6 +30,10 @@ ln -sf "$DOTFILES_DIR/.tmux.conf" "$HOME/.tmux.conf"
 mkdir -p "$HOME/.config/nvim"
 ln -sf "$DOTFILES_DIR/init.vim" "$HOME/.config/nvim/init.vim"
 
+# Symlink the repo's CLAUDE.md as Claude Code's user-level instructions
+mkdir -p "$HOME/.claude"
+ln -sf "$DOTFILES_DIR/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+
 # Install vscode
 . ./vscode/install.sh
 install_vscode
