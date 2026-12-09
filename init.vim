@@ -319,6 +319,12 @@ function! PyFormatter()
 endfunction
 
 function! PyFormatOnSave()
+  " Projects with flake8-guard-empty-line in their .venv: insert empty lines
+  " after guard clauses first, then run ruff (same order as `make format`).
+  let l:root = FindPyRoot()
+  if !empty(l:root) && executable(l:root . '/.venv/bin/guard-empty-line')
+    call luaeval('GuardEmptyLine(0, _A)', l:root . '/.venv/bin/guard-empty-line')
+  endif
   let l:fmt = PyFormatter()[0]
   if l:fmt ==# 'ruff'
     lua if RuffFormat then RuffFormat(0) end
@@ -450,6 +456,35 @@ function _G.RuffFormat(bufnr)
     end
   end
   vim.lsp.buf.format({ bufnr = bufnr, name = 'ruff', async = false, timeout_ms = 2000 })
+end
+
+-- Run guard-empty-line (flake8-guard-empty-line's fixer) on a buffer. The
+-- fixer only rewrites files, so run it on a temp copy and apply just the
+-- changed hunks back to the buffer (keeps cursor, marks and undo intact).
+-- Exit codes: 0 = no change, 1 = changed, 2 = couldn't parse (e.g. a syntax
+-- error mid-edit) -- in that case leave the buffer alone.
+function _G.GuardEmptyLine(bufnr, bin)
+  if bufnr == nil or bufnr == 0 then bufnr = vim.api.nvim_get_current_buf() end
+  local old = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  local tmp = vim.fn.tempname() .. '.py'
+  vim.fn.writefile(old, tmp)
+  local res = vim.system({ bin, tmp }, { text = true }):wait(5000)
+  local new = res.code == 1 and vim.fn.readfile(tmp) or nil
+  vim.fn.delete(tmp)
+  if not new then
+    if res.code ~= 0 then
+      vim.notify('guard-empty-line: ' .. vim.trim(res.stderr or ''), vim.log.levels.WARN)
+    end
+    return
+  end
+  local a, b = table.concat(old, '\n') .. '\n', table.concat(new, '\n') .. '\n'
+  local hunks = vim.diff(a, b, { result_type = 'indices' })
+  for i = #hunks, 1, -1 do  -- bottom-up so earlier line numbers stay valid
+    local sa, ca, sb, cb = unpack(hunks[i])
+    local lines = vim.list_slice(new, sb, sb + cb - 1)
+    local first = ca == 0 and sa or sa - 1  -- ca == 0: pure insertion after line sa
+    vim.api.nvim_buf_set_lines(bufnr, first, first + ca, false, lines)
+  end
 end
 
 vim.lsp.enable({ 'clangd', 'pyright', 'ruff', 'gopls' })
