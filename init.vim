@@ -508,6 +508,82 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
+-- ------------------------------------------------------------
+-- YouCompleteMe-style diagnostics
+--   * '>>' signs in the gutter on a red (error) / yellow (warning) background
+--   * squiggly underline under the offending code
+--   * the message for the diagnostic under the cursor is echoed in the
+--     command line as you move (like g:ycm_echo_current_diagnostic)
+--   * <Leader>d opens the full message in a popup (:YcmShowDetailedDiagnostic)
+-- ------------------------------------------------------------
+vim.opt.signcolumn = 'yes'  -- keep the gutter open so text doesn't shift
+
+local sev = vim.diagnostic.severity
+vim.diagnostic.config({
+  virtual_text = false,
+  underline = true,
+  update_in_insert = false,
+  severity_sort = true,
+  signs = {
+    text = { [sev.ERROR] = '>>', [sev.WARN] = '>>', [sev.INFO] = '>', [sev.HINT] = '>' },
+  },
+  float = { border = 'rounded', source = 'if_many', header = '', scope = 'cursor' },
+})
+
+-- YCM colours: YcmErrorSign -> Error, YcmWarningSign -> Todo,
+-- YcmErrorSection -> SpellBad, YcmWarningSection -> SpellCap.
+-- Re-applied on every colorscheme change (e.g. <Leader>tl).
+local function ycm_highlights()
+  local hl = function(name, link) vim.api.nvim_set_hl(0, name, { link = link }) end
+  hl('DiagnosticSignError', 'Error')
+  hl('DiagnosticSignWarn', 'Todo')
+  hl('DiagnosticUnderlineError', 'SpellBad')
+  hl('DiagnosticUnderlineWarn', 'SpellCap')
+end
+ycm_highlights()
+vim.api.nvim_create_autocmd('ColorScheme', { callback = ycm_highlights })
+
+-- Echo the diagnostic under the cursor (or the most severe one on the line).
+local last_echo = ''
+local function echo_diagnostic()
+  if vim.fn.mode() ~= 'n' then return end
+  local lnum, col = unpack(vim.api.nvim_win_get_cursor(0))
+  local diags = vim.diagnostic.get(0, { lnum = lnum - 1 })
+  local msg = ''
+  if #diags > 0 then
+    table.sort(diags, function(a, b) return a.severity < b.severity end)
+    local pick = diags[1]
+    for _, d in ipairs(diags) do
+      if col >= d.col and col < math.max(d.end_col or d.col, d.col + 1) then pick = d break end
+    end
+    msg = pick.message:gsub('%s*\n%s*', ' ')
+    if pick.source then msg = string.format('%s [%s]', msg, pick.source) end
+    -- truncate so the echo never triggers a "Press ENTER" prompt
+    local width = vim.v.echospace - 1
+    if vim.fn.strdisplaywidth(msg) > width then
+      msg = vim.fn.strcharpart(msg, 0, width - 3) .. '...'
+    end
+  end
+  if msg == last_echo then return end
+  last_echo = msg
+  local group = (#diags > 0 and diags[1].severity == sev.ERROR) and 'ErrorMsg' or 'WarningMsg'
+  vim.api.nvim_echo({ { msg, msg ~= '' and group or 'Normal' } }, false, {})
+end
+
+local diag_group = vim.api.nvim_create_augroup('ycm_style_diagnostics', { clear = true })
+vim.api.nvim_create_autocmd({ 'CursorMoved', 'DiagnosticChanged', 'BufEnter' }, {
+  group = diag_group,
+  callback = echo_diagnostic,
+})
+vim.api.nvim_create_autocmd('InsertEnter', {
+  group = diag_group,
+  callback = function() last_echo = '' end,
+})
+
+vim.keymap.set('n', '<Leader>d', function()
+  vim.diagnostic.open_float({ scope = 'line' })
+end, { desc = 'Show detailed diagnostic (YCM style)' })
+
 -- lsp_signature: show function signature while typing arguments
 local ok_sig, lsp_signature = pcall(require, 'lsp_signature')
 if ok_sig then
