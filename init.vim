@@ -68,6 +68,8 @@ call plug#begin(stdpath('data') . '/plugged')
 
     Plug 'ray-x/lsp_signature.nvim' "Preview function signatures
 
+    Plug 'Isrothy/neominimap.nvim'              " VSCode-like minimap on the right
+
 call plug#end()
 
 filetype plugin indent on
@@ -692,3 +694,19 @@ require("image").setup({
 })
 
 EOF
+
+" ============================================================
+" Minimap (neominimap.nvim)
+" ============================================================
+
+lua << LUA
+vim.g.neominimap = {
+  auto_enable = true,
+  layout = "float",          -- floats on the right edge like VSCode
+  float = { minimap_width = 15 },
+  git = { enabled = true },
+  diagnostic = { enabled = true },
+  treesitter = { enabled = true },
+}
+LUA
+nnoremap <Leader>nm <cmd>Neominimap Toggle<CR>
