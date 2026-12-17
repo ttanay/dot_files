@@ -707,6 +707,9 @@ vim.g.neominimap = {
   git = { enabled = true },
   diagnostic = { enabled = true },
   treesitter = { enabled = true },
+  -- Neovim has no fold-change event, so fold-aware mode uses stale fold data
+  -- and jumps the minimap to the top when a fold is opened. Show the full file.
+  fold = { enabled = false },
 }
 LUA
 nnoremap <Leader>nm <cmd>Neominimap Toggle<CR>
