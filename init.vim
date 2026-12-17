@@ -508,6 +508,8 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
+vim.opt.cursorline = true  -- highlight the line the cursor is on
+
 -- ------------------------------------------------------------
 -- YouCompleteMe-style diagnostics
 --   * '>>' signs in the gutter on a red (error) / yellow (warning) background
