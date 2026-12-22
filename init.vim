@@ -630,7 +630,8 @@ if ok_ctx then tsctx.setup({ enable = true }) end
 
 -- indent-blankline
 local ok_ibl, ibl = pcall(require, 'ibl')
-if ok_ibl then ibl.setup() end
+-- markdown excluded: guides clash with render-markdown's bullets and code blocks
+if ok_ibl then ibl.setup({ exclude = { filetypes = { 'markdown' } } }) end
 
 -- lean
 -- vim-polyglot disables Neovim's built-in filetype detection and doesn't know Lean
