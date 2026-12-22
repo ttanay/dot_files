@@ -633,6 +633,26 @@ local ok_ibl, ibl = pcall(require, 'ibl')
 -- markdown excluded: guides clash with render-markdown's bullets and code blocks
 if ok_ibl then ibl.setup({ exclude = { filetypes = { 'markdown' } } }) end
 
+-- markdown: prose-friendly window settings
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  callback = function()
+    vim.opt_local.colorcolumn = ''              -- ruler is noise in wrapped prose
+    vim.opt_local.wrap = true
+    vim.opt_local.breakindent = true            -- wrapped lines keep their indent
+    vim.opt_local.breakindentopt = 'list:-1'    -- wrapped list items align after the bullet
+    vim.opt_local.spell = true
+    vim.opt_local.spelllang = 'en_us'
+    vim.opt_local.foldmethod = 'expr'           -- fold by heading section
+    vim.opt_local.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+    vim.opt_local.foldlevel = 99                -- start with everything open
+    -- move by screen line through wrapped paragraphs (counts still use real lines)
+    local o = { buffer = true, expr = true, silent = true }
+    vim.keymap.set({ 'n', 'x' }, 'j', "v:count ? 'j' : 'gj'", o)
+    vim.keymap.set({ 'n', 'x' }, 'k', "v:count ? 'k' : 'gk'", o)
+  end,
+})
+
 -- lean
 -- vim-polyglot disables Neovim's built-in filetype detection and doesn't know Lean
 vim.api.nvim_create_autocmd({ 'BufRead', 'BufNewFile' }, {
