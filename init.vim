@@ -653,6 +653,22 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
+-- render-markdown
+local ok_rm, render_md = pcall(require, 'render-markdown')
+if ok_rm then
+  render_md.setup({
+    -- heading / code backgrounds hug the content instead of spanning the window
+    heading = { width = 'block', left_pad = 1, right_pad = 2, min_width = 30 },
+    code = { width = 'block', left_pad = 2, right_pad = 4, min_width = 60, border = 'thin' },
+    pipe_table = { preset = 'round' },
+    -- math needs latex2text (pipx install pylatexenc) or utftex on PATH
+    latex = { enabled = true },
+    -- callout ("> [!NOTE]") and checkbox completions through nvim-cmp's LSP source
+    completions = { lsp = { enabled = true } },
+  })
+  vim.keymap.set('n', '<Leader>mr', '<cmd>RenderMarkdown toggle<CR>', { desc = 'Toggle markdown rendering' })
+end
+
 -- lean
 -- vim-polyglot disables Neovim's built-in filetype detection and doesn't know Lean
 vim.api.nvim_create_autocmd({ 'BufRead', 'BufNewFile' }, {
