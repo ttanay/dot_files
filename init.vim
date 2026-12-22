@@ -605,7 +605,14 @@ if ok_gs then gitsigns.setup() end
 local ts_langs = { 'c', 'cpp', 'go', 'python', 'lua', 'vim', 'markdown' }
 local ok_ts, ts = pcall(require, 'nvim-treesitter')
 if ok_ts then
-  ts.install(vim.list_extend({ 'markdown_inline' }, ts_langs))
+  -- Extra parsers, installed but not started by the FileType autocmd below:
+  -- markdown_inline/html/latex/yaml are used by render-markdown (inline
+  -- formatting, HTML comments, math, frontmatter); the rest highlight fenced
+  -- code blocks in markdown via injection.
+  ts.install(vim.list_extend({
+    'markdown_inline', 'html', 'latex', 'yaml',
+    'bash', 'json', 'toml', 'javascript', 'typescript', 'diff', 'regex',
+  }, ts_langs))
   vim.api.nvim_create_autocmd('FileType', {
     pattern = ts_langs,
     callback = function()
