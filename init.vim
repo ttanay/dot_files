@@ -9,6 +9,10 @@ endif
 " Install: https://github.com/junegunn/vim-plug
 " Run :PlugInstall after opening Neovim for the first time
 " ============================================================
+" Markdown is handled by treesitter + render-markdown; skip polyglot's
+" vim-markdown. Must be set before polyglot loads.
+let g:polyglot_disabled = ['markdown']
+
 call plug#begin(stdpath('data') . '/plugged')
 
     Plug 'preservim/nerdtree'                   " File Explorer on the left
