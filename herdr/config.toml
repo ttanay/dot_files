@@ -1,8 +1,16 @@
 onboarding = false
 
 [theme]
-name = "one-dark"
+# tmux's default colors. "terminal" uses the host terminal's ANSI palette,
+# as tmux does, so the named colors below match what tmux draws.
+name = "terminal"
 auto_switch = false
+
+[theme.custom]
+# Focused pane border, active tab, and prefix highlights: tmux's green.
+accent = "green"
+# Text drawn on top of the green: tmux's status line is black on green.
+surface_dim = "black"
 
 [ui]
 # Show the tab row at the bottom, like the tmux status line.
