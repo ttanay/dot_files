@@ -7,6 +7,11 @@ auto_switch = false
 [ui.toast]
 delivery = "system"
 
+[advanced]
+# Large scrollback, in the spirit of tmux's `history-limit 999999999`.
+# herdr limits by bytes per pane (default 10 MB), not lines; 100 MB per pane.
+scrollback_limit_bytes = 100_000_000
+
 # Bindings mirror ../.tmux.conf. Pane focus (prefix+h/j/k/l) and the
 # prefix (ctrl+b) already match tmux, so they stay at herdr's defaults.
 [keys]
