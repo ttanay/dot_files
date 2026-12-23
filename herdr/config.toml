@@ -20,9 +20,9 @@ surface0 = "#303030"
 [ui]
 # Show the tab row at the bottom, like the tmux status line.
 tab_bar_position = "bottom"
-# Claude usage at the right of the tab row, from tools_for_self/claude_usage_rush.
+# Claude usage at the right of the tab row, from tools_for_self/claude_usage_status.
 tab_bar_right = [
-  { type = "command", command = "~/workspace/tools_for_self/claude_usage_rush/claude-usage.sh --status", interval_seconds = 300, timeout_seconds = 100 },
+  { type = "command", command = "~/workspace/tools_for_self/claude_usage_status/claude_usage_status.sh --status", interval_seconds = 300, timeout_seconds = 100 },
 ]
 
 [ui.toast]
