@@ -6,3 +6,22 @@ auto_switch = false
 
 [ui.toast]
 delivery = "system"
+
+# Bindings mirror ../.tmux.conf. Pane focus (prefix+h/j/k/l) and the
+# prefix (ctrl+b) already match tmux, so they stay at herdr's defaults.
+[keys]
+# Built-in split follows the current pane's directory (new_cwd = "follow"),
+# matching tmux's shifted `|` / `_`. prefix+v is kept as herdr's default.
+split_vertical = ["prefix+v", "prefix+|"]
+split_horizontal = "prefix+_"
+
+# Unshifted `\` and `-` split into ~/workspace, as in tmux.
+[[keys.command]]
+key = "prefix+backslash"
+type = "shell"
+command = 'herdr pane split --direction right --cwd "$HOME/workspace" --focus'
+
+[[keys.command]]
+key = "prefix+minus"
+type = "shell"
+command = 'herdr pane split --direction down --cwd "$HOME/workspace" --focus'
