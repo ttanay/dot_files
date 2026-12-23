@@ -14,6 +14,9 @@ delivery = "system"
 # matching tmux's shifted `|` / `_`. prefix+v is kept as herdr's default.
 split_vertical = ["prefix+v", "prefix+|"]
 split_horizontal = "prefix+_"
+# Built-in new tab (follows the current directory, prompts for a name),
+# matching tmux's `C`.
+new_tab = "prefix+shift+c"
 
 # Unshifted `\` and `-` split into ~/workspace, as in tmux.
 [[keys.command]]
@@ -25,3 +28,9 @@ command = 'herdr pane split --direction right --cwd "$HOME/workspace" --focus'
 key = "prefix+minus"
 type = "shell"
 command = 'herdr pane split --direction down --cwd "$HOME/workspace" --focus'
+
+# `c` opens a new tab in ~/workspace, as in tmux.
+[[keys.command]]
+key = "prefix+c"
+type = "shell"
+command = 'herdr tab create --cwd "$HOME/workspace" --focus'
