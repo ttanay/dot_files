@@ -9,8 +9,11 @@ auto_switch = false
 [theme.custom]
 # Focused pane border, active tab, and prefix highlights: tmux's green.
 accent = "green"
-# Text drawn on top of the green: tmux's status line is black on green.
-surface_dim = "black"
+# Lines between the sidebar, spaces and agents sections: the same green.
+surface_dim = "green"
+# Text drawn on top of the green: tmux's status line is black on green. herdr
+# takes it from panel_bg, falling back to surface_dim if panel_bg is unset.
+panel_bg = "black"
 
 [ui]
 # Show the tab row at the bottom, like the tmux status line.
