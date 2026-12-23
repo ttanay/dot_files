@@ -40,6 +40,13 @@ split_horizontal = "prefix+_"
 # matching tmux's `C`.
 new_tab = "prefix+shift+c"
 
+# In navigate mode, j/k move between spaces like the arrow keys. Pane up/down
+# move to shift+j/k to free them; prefix+j/k still focus panes directly.
+navigate_workspace_up = ["up", "k"]
+navigate_workspace_down = ["down", "j"]
+navigate_pane_up = "shift+k"
+navigate_pane_down = "shift+j"
+
 # Unshifted `\` and `-` split into ~/workspace, as in tmux.
 [[keys.command]]
 key = "prefix+backslash"
