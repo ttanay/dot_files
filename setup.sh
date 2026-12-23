@@ -26,6 +26,10 @@ grep -qxF "$BASHRC_SOURCE_LINE" $HOME/.bashrc || echo "$BASHRC_SOURCE_LINE" >> $
 # Symlink the repo's .tmux.conf so edits here apply directly
 ln -sf "$DOTFILES_DIR/.tmux.conf" "$HOME/.tmux.conf"
 
+# Symlink the repo's herdr config so edits here apply directly
+mkdir -p "$HOME/.config/herdr"
+ln -sf "$DOTFILES_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+
 # Symlink the repo's init.vim so nvim config edits land in the repo
 mkdir -p "$HOME/.config/nvim"
 ln -sf "$DOTFILES_DIR/init.vim" "$HOME/.config/nvim/init.vim"
