@@ -4,6 +4,10 @@ onboarding = false
 name = "one-dark"
 auto_switch = false
 
+[ui]
+# Show the tab row at the bottom, like the tmux status line.
+tab_bar_position = "bottom"
+
 [ui.toast]
 delivery = "system"
 
